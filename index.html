@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#061425">
+<title>Kuvvet Evi 15 • 3. Sınıf Fen Bilimleri</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{background:#061425;margin:0;width:100%;height:100%;overflow:hidden;position:fixed;left:0;top:0}
+#oyun{position:absolute;left:50%;top:50%}
+canvas{display:block;width:100%;height:100%;outline:none}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+<main id="oyun">
+<canvas id="lab" width="1600" height="900" tabindex="0" aria-label="Kuvvet Evi. Tab ile kartı veya eşyayı bul. Enter ile seç. Esc ile geri dön.">Bu oyun için güncel bir tarayıcı aç.</canvas>
+<div role="status" aria-live="polite" id="live"></div>
+</main>
+<script src="./oyun.js"></script>
+</html>
