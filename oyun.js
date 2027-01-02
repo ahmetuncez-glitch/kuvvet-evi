@@ -10142,7 +10142,7 @@ function drawPortrait(){
     btn14('room'+i,'Oda',x+14,y+151,250,104,'#236298',40);
     btn14('demo'+i,'Deney',x+285,y+151,250,104,'#146553',40)
    }else{
-    portraitPart(108+i%5*298,253+Math.floor(i/5)*301,188,140,x+12,y+96);
+    albumAnimal(i,x+102,y+168);
     center(names14[i]+' ailesi',x+362,y+133,38,'#fff',700,325);
     stars14(x+362,y+210,32,i);
     add('albumroom'+i,x,y,552,273,room[2])
@@ -10364,6 +10364,16 @@ function head14(title,sub){
  txt(title,212,66,49,'#fff',800,'left',1020);txt(sub,214,125,28,'#90d9ff',650,'left',1070);
  btn14('back','Geri',1344,44,184,87,'#244c71',34)
 }
+function albumAnimal(i,x,y){
+ const won=book14.rooms[i].won,room=ODALAR[i][0];
+ g.save();g.translate(x,y);
+ el(0,3,65,60,won?'#daeef6':'#0e243b');
+ if(won){
+  const scale=room.olc||(i===9?.352:i===2?.64:.78);
+  room.cizBul('d1',0,1,scale*1.48)
+ }else center('?',0,3,64,'#6593b8',850);
+ g.restore()
+}
 function overlay14(){if(panel14==="sounds15"){buttons=[];return panel15()}
  buttons=[];
  if(panel14==='lab')return drawLab14();
@@ -10388,7 +10398,7 @@ function overlay14(){if(panel14==="sounds15"){buttons=[];return panel15()}
  const teacher=panel14==='teacher',badge=master14();
  head14(teacher?'Öğretmen modu':badge?'Kuvvet Ustası':'Aile albümü',teacher?'Bir odayı açabilir veya doğrudan deneye geçebilirsin.':wins14()+' aile kavuştu   •   '+total14()+' yıldız   •   '+(badge?'Rozetini kazandın!':'Rozet için tüm aileleri bul ve deneyleri yap.'));
  for(let i=0;i<10;i++){
-  const x=63+(i%5)*298,y=181+Math.floor(i/5)*301,o=ODALAR[i][0],a=book14.rooms[i];
+  const x=63+(i%5)*298,y=181+Math.floor(i/5)*301,a=book14.rooms[i];
   box(x,y,278,278,24,vert(y,278,'#214c6d','#112d48'),a.won?'#61e8bf':'#386685',3);
   center((i+1)+'. '+ODA_ADI(i),x+139,y+38,30,'#fff',770,252);
   if(teacher){
@@ -10396,9 +10406,8 @@ function overlay14(){if(panel14==="sounds15"){buttons=[];return panel15()}
    btn14('room'+i,'Odayı aç',x+16,y+126,246,59,'#236298',27);
    btn14('demo'+i,'Deneyi aç',x+16,y+201,246,59,'#146553',27,'#77edd0')
   }else{
-   g.save();g.translate(x+139,y+119);el(0,3,65,60,a.won?'#daeef6':'#0e243b');
-   if(a.won){let k=o.olc||(i===9?.352:i===2?.64:.78);o.cizBul('d1',0,1,k*1.48)}else center('?',0,3,64,'#6593b8',850);
-   g.restore();center(names14[i]+' ailesi',x+139,y+203,26,'#fff',700);stars14(x+139,y+245,21,i);add('albumroom'+i,x,y,278,278,ODA_ADI(i))
+   albumAnimal(i,x+139,y+119);
+   center(names14[i]+' ailesi',x+139,y+203,26,'#fff',700);stars14(x+139,y+245,21,i);add('albumroom'+i,x,y,278,278,ODA_ADI(i))
   }
  }
  if(badge&&!teacher)medal14(1199,88);if(teacher){txt('Tab ile gezin, Enter ile seçin. Esc ile geri dönün.',70,829,29,'#a6d3ee',620);btn14('reset','İlerlemeyi sıfırla',1115,791,414,76,'#753650',29)}
