@@ -11,8 +11,7 @@ const canFull=!!(document.documentElement.requestFullscreen||document.documentEl
 const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 const canvas=document.getElementById('lab'), live=document.getElementById('live');
 const W=1600,H=900,PI=Math.PI,TAU=PI*2;
-const display=canvas.getContext('2d',{alpha:false});
-let ctx=display;
+const ctx=canvas.getContext('2d',{alpha:false});
 // S: ekran keskinliği (tuval pikseli / sahne birimi). SC: o an çizilen katmanın ölçeği.
 let S=1, SC=1, stage;
 let g=ctx, t=0, last=0, sound=true, seed=52591;
@@ -6203,26 +6202,19 @@ function drawIntro(){
  [['sound',sound?'volume':'mute',canFull?1414:1498],['full',isFull()?'min':'expand',1498]].slice(0,canFull?2:1).forEach(([id,k2,x2])=>{box(x2,26,76,72,16,'#10293fe0','#69d8fa',1.6);symbol(k2,x2+38,62,32,ink,2);add(id,x2,26,76,72,id==='sound'?'Ses':isFull()?'Tam ekrandan çık':'Tam ekran')})
 }
 function paintFrame(){
- g=ctx;SC=S;g.setTransform(S,0,0,S,0,0);g.save();g.lineJoin='round';g.lineCap='round';if(panel14)overlay14();else if(intro)drawIntro();else drawGame();
- if(upright){
-  g.restore();g=display;g.save();
-  g.setTransform(S,0,0,S,0,portraitOffset*S);
-  g.lineJoin='round';g.lineCap='round';
-  drawPortrait()
- }
- keyboard14();
+ g=ctx;SC=S;g.setTransform(S,0,0,S,0,0);g.save();g.lineJoin='round';g.lineCap='round';if(panel14)overlay14();else if(intro)drawIntro();else drawGame();keyboard14();
  const b=buttons[focusIndex];if(b)box(b.x-4,b.y-4,b.w+8,b.h+8,18,null,'#ffd174',5);g.restore()
 }
 function fullscreen(){
  const e=document.documentElement,on=isFull();
  try{const r=on?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);
-  if(r&&r.catch)r.catch(()=>{})}catch(e2){if(!intro)say('Bu tarayıcıda tam ekran açılmıyor.','tip',3)}
+  if(r&&r.then)r.then(()=>{if(!on&&coarse&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>{})}catch(e2){if(!intro)say('Bu tarayıcıda tam ekran açılmıyor.','tip',3)}
 }
 function activate(id){
  initSound();if(id!=='listen')stopReading14();if(!id)return;if(do14(id))return;
  if(id==='sound'){sound=!sound;if(!sound)stop15();initSound();if(!sound)ambience(0,0);if(hocaTalk){hocaTalk.muted=!sound;if(sound&&hocaTalk.paused&&!hocaTalk.ended&&hoca&&t<hoca.end){hocaPausedByHide=false;talkEnd=t+Math.max(0,(hocaTalk.env.length/20)-hocaTalk.currentTime);hocaTalk.play().catch(()=>{})}}sfx('tick');return}
  if(id==='full')return fullscreen();
- if(id==='go'||id.slice(0,4)==='oda-'){intro=false;discStop();t=0;odaSec(id==='go'?0:+id.slice(4));if(saklaMod){saklaMod=false;saklaBasla()}if(!upright&&coarse&&Math.min(screen.width,screen.height)<700&&!document.fullscreenElement&&document.documentElement.requestFullscreen)fullscreen();['n1','n2','n3'].forEach((n,i)=>sfx(n,i*.1));return}
+ if(id==='go'||id.slice(0,4)==='oda-'){intro=false;discStop();t=0;odaSec(id==='go'?0:+id.slice(4));if(saklaMod){saklaMod=false;saklaBasla()}if(coarse&&Math.min(screen.width,screen.height)<700&&!document.fullscreenElement&&document.documentElement.requestFullscreen)fullscreen();['n1','n2','n3'].forEach((n,i)=>sfx(n,i*.1));return}
  if(id==='baslik')return topBasla();
  if(id==='sakla-mod'){saklaMod=!saklaMod;sfx(saklaMod?'part':'tick');return}
  if(id==='sakla'){sfx('part');return saklaBasla()}
@@ -9924,237 +9916,16 @@ function odaDugmeleri(T,harf){
 }
 
 
-// Dikey düzende sahnenin koordinatları sabit kalır. Üstte gezinme,
-// altta yönerge ve kuvvet kartları için yer açılır.
-const coarse=(navigator.maxTouchPoints||0)>0&&(!window.matchMedia||matchMedia('(pointer:coarse)').matches);
+// Her ekranda aynı dosya: dik tutulan telefon ve tablette oyun kendisi yan döner.
+const coarse=navigator.maxTouchPoints>0||window.matchMedia?.('(pointer:coarse)').matches;
 const game=document.getElementById('oyun');let upright=false,limit=2,slow=0,timer=0;
-const portraitWidth=1200,portraitHeight=1880,portraitOffset=160;
-const roomBuffer=document.createElement('canvas');
 function fit(){
- const wasPortrait=upright;
- upright=window.innerHeight>window.innerWidth;
- const width=upright?portraitWidth:W,height=upright?portraitHeight:H;
- const scale=Math.min(window.innerWidth/width,window.innerHeight/height);
- game.style.width=width*scale+'px';game.style.height=height*scale+'px';
- game.style.transform='translate(-50%,-50%)';
- const want=cap(scale*(window.devicePixelRatio||1),.8,limit);
- if(stage&&wasPortrait===upright&&Math.abs(want-S)<.03)return;
- if(!stage||Math.abs(want-S)>=.03){S=want;stage=part(W,H,()=>drawStage(),S)}
- canvas.width=Math.round(width*S);canvas.height=Math.round(height*S);
- ctx=display;
- if(upright){
-  roomBuffer.width=Math.round(W*S);roomBuffer.height=Math.round(H*S);
-  ctx=roomBuffer.getContext('2d',{alpha:false})
- }
+ const a=window.innerWidth,b=window.innerHeight;upright=b>a&&(coarse||a<700);const aw=upright?b:a,ah=upright?a:b,w=Math.min(aw,ah*16/9);
+ game.style.width=w+'px';game.style.height=w*9/16+'px';game.style.transform='translate(-50%,-50%)'+(upright?' rotate(90deg)':'');
+ const want=cap(w*(window.devicePixelRatio||1)/W,.8,limit);if(stage&&Math.abs(want-S)<.03)return;
+ S=want;canvas.width=Math.round(W*S);canvas.height=Math.round(H*S);stage=part(W,H,()=>drawStage(),S)
 }
-function where(e){
- const r=canvas.getBoundingClientRect();
- const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
- return upright?[x*portraitWidth,y*portraitHeight-portraitOffset]:[x*W,y*H]
-}
-// Odanın, kartların ve deneyin hareketli çizimlerini aynı kareden al.
-function portraitPart(x,y,w,h,left,top,width=w,height=h){
- g.drawImage(roomBuffer,x*S,y*S,w*S,h*S,left,top,width,height)
-}
-function portraitText(message,y,size=46,color='#fff'){
- g.font='700 '+size+'px "Segoe UI",system-ui,sans-serif';
- const lines=wrap(message,1080);
- lines.forEach((line,i)=>center(line,600,y+(i-(lines.length-1)/2)*(size+8),size,color,700,1080))
-}
-function portraitNav(source){
- let x=1046;
- for(const id of ['full','sound','ev']){
-  const b=source.get(id);
-  if(!b)continue;
-  portraitPart(b.x-3,b.y-3,b.w+6,b.h+6,x,-138,126,120);
-  add(id,x,-138,126,120,b.name)
-  x-=142
- }
-}
-function portraitHome(source){
- const title=source.get('baslik');
- const width=title.x+title.w+64,scale=890/width;
- portraitPart(0,132,width,256,0,-portraitOffset,890,223);
- box(820,-portraitOffset,70,223,0,horiz(820,70,'#11365a00','#11365a'));
- add(title.id,title.x*scale,(title.y-132)*223/256-portraitOffset,title.w*scale,title.h*223/256,title.name);
- portraitNav(source);
- const start=source.get('go');
- btn14('go',start.name,34,104,704,154,'#087bcb',59,'#8ae7ff');
- btn14('sakla-mod',saklaMod?'Seçildi':'Sen sakla!',764,104,402,154,'#5a2a86',49,'#ffe08a');
- const cont=book14.save&&!saklaMod;
- center(cont?(book14.last+1)+'. oda  ·  '+ODA_ADI(book14.last):saklaMod?'Hangi odada saklayacaksın?':'Yavrular nereye saklandı?',600,321,48,'#ffe08a',740);
- ODALAR.forEach((room,i)=>{
-  const x=34+(i%2)*580,y=386+Math.floor(i/2)*177;
-  const id='oda-'+i;
-  box(x,y,552,154,24,'#102d48',ODARENK[i],4);
-  const image=odaResim[i];
-  if(image)g.drawImage(image,x+12,y+15,240,124);
-  center((i+1)+'. '+room[2],x+403,y+53,39,'#fff',750,273);
-  stars14(x+403,y+108,21,i);
-  add(id,x,y,552,154,source.get(id).name)
- });
- center(storeOK14?total14()+' / 30 yıldız':'İlerleme yalnızca bu oturumda saklanır.',600,1311,43,'#ffe08a',750);
- ['album','teacher','sounds15','media'].forEach((id,i)=>{
-  btn14(id,source.get(id).name,34+i%2*580,1377+Math.floor(i/2)*164,552,137,i%2?'#49357e':'#146452',45)
- })
-}
-function portraitRoom(source){
- const summary=panel14==='summary';
- if(summary)btn14('back','Geri',32,-136,256,111);
- else{
-  txt((level+1)+'. '+ODA_ADI(level),34,-77,53,'#fff',780,'left',695);
-  portraitNav(source)
- }
- portraitPart(444,20,862,86,33,0,1134,113);
- if(summary)portraitPart(130,201,990,515,26,120,1160,610);
- else portraitPart(26,120,1160,610,26,120);
- if(liveOn||summary){
-  stars14(600,821,59,level);
-  portraitText(seen,1010,46,'#aeffec');
-  for(const [i,id] of ['challenge','forward','album'].entries()){
-   if(source.has(id))btn14(id,source.get(id).name,46,i?1304:1130,1108,145,i?'#0879c8':'#126553',55)
-  }
-  btn14('again','Tekrar',46,1512,536,148,'#1c4565',46);
-  btn14('sakla','Sen sakla!',614,1512,540,148,'#5b3489',46);
-  return
- }
- const special=play===SAKLA||play===GECIS;
- if(play!==GECIS)portraitPart(714,760,436,105,714,760);
- if(!special){
-  btn14('lab','Deney',35,753,312,131,'#126553',46,'#64ebc6');
-  btn14('clue','İpucu',371,753,312,131,'#285480',46,'#97dfff')
- }
- const color=tip?.kind==='ok'?'#64ebc6':tip?'#ffe08a':'#8ae7ff';
- box(34,908,1132,202,26,'#0b2944',color,3);
- portraitText(seen,1009,45,color);
- if(special){
-  portraitPart(1222,132,336,386,42,1150,430,494);
-  if(source.has('ara'))buttons.push(source.get('ara'));
-  for(const id of ['karistir','hazir','atla']){
-   if(source.has(id))btn14(id,id==='atla'?'Geç · '+ODA_ADI(play.to):source.get(id).name,510,id==='hazir'?1328:1150,636,139,'#126553',48)
-  }
-  btn14('again','Yeniden başla',510,1504,636,139,'#1c4565',46);
-  return
- }
- const cards=[...source.values()].filter(b=>b.id.startsWith('el-'));
- cards.forEach((b,i)=>{
-  const width=cards.length===4?252:508;
-  const x=600+(i-cards.length/2)*(width+30)+15;
-  portraitPart(b.x-5,b.y-5,b.w+10,b.h+10,x,1138,width,399);
-  add(b.id,x,1138,width,399,b.name)
- });
- btn14('again','Odayı baştan oyna',34,1561,650,130,'#193959',44);
- btn14('sakla','Sen sakla!',710,1561,456,130,'#5a2a86',44,'#f9d772')
-}
-function portraitLab(source){
- const z=lab14;
- btn14('back','Geri',32,-134,231,117);
- center(z.i===9?'Büyük final   '+(z.stage+1)+' / 3':'Pıtır’la deney',600,-76,58,'#fff',780,630);
- if(source.has('listen'))btn14('listen','Dinle',937,-134,231,117,'#146455',43);
- center(topic14[z.id],600,99,46,'#90d9ff',730);
- portraitText(z.text,312,57);
- portraitPart(56,250,1488,350,12,511,1176,277);
- if(z.phase==='ask'){
-  if(!source.has('swap'))portraitText('Önce tahminini seç.',993,49,'#90d9ff');
-  for(const [i,id] of ['swap','wind'].entries()){
-   if(source.has(id))btn14(id,source.get(id).name,44+i*568,912,544,145,'#24517a',41)
-  }
-  z.a.forEach((a,i)=>btn14('answer'+i,a,44,1152+i*239,1112,193,i?'#663a97':'#096ba7',60))
- }else if(z.phase==='move'){
-  portraitText('Tahminin · '+z.pick,1062,54,'#ffe587');
-  portraitPart(320,771,960,18,120,1240)
- }else{
-  const ok=z.pick===z.correct;
-  portraitText(ok?'Tahminin doğru!':'Bir daha bak.  '+z.correct+'  ✓',920,53,ok?'#86f2c8':'#ffe082');
-  portraitText(z.why,1124);
-  btn14('replay','Tekrar izle',44,1310,544,146,'#244a6b',46);
-  if(source.has('another'))btn14('another','Yeni deney',612,1310,544,146,'#594081',46);
-  btn14('labdone',source.get('labdone').name,44,1497,1112,160,'#116750',54)
- }
-}
-function portraitSounds(source){
- btn14('back','Geri',903,-134,261,122,'#244c71',45);
- txt('Sesleri keşfet',40,-75,59,'#fff',780);
- FAMILY15.forEach((k,i)=>{
-  const b=source.get('hear-'+k),x=34+i%2*580,y=14+Math.floor(i/2)*196;
-  box(x,y,552,177,24,'#173854',now15===k&&clock14<until15?'#74ffd5':'#406985',4);
-  portraitPart(b.x+68,b.y+44,142,126,x+12,y+16,163,145);
-  center(names14[i],x+355,y+55,43,'#fff',780);
-  center(NOTE15[i],x+355,y+118,36,'#b9e4ff',700,350);
-  add(b.id,x,y,552,177,b.name)
- });
- MOVES15.forEach((k,i)=>{
-  const id='hear-'+k;
-  btn14(id,source.get(id).name,34+i%3*387,1014+Math.floor(i/3)*146,358,122,now15===k&&clock14<until15?'#116454':'#344876',41)
- });
- if(now15==='error'&&until15>clock14)center('Ses yüklenemedi.',600,1328,39,'#ffe88b',700);
- for(const [i,id] of ['fxvol','fxmusic','sound'].entries()){
-  btn14(id,source.get(id).name,i===2?34:34+i*580,i===2?1540:1384,i===2?1132:552,127,i===2?'#584089':'#205472',43)
- }
-}
-function portraitMedia(source){
- btn14('back','Geri',903,-134,261,122,'#244c71',45);
- txt('Şarkılar ve klipler',40,-75,59,'#fff',780);
- if(source.has('pausefilm')){
-  portraitPart(70,180,1060,596,34,60,1132,636);
-  add('pausefilm',34,60,1132,636,'Oynat veya duraklat');
-  center(CLIPNAME[CLIPS[clipTurn]],600,820,54,'#fff',750)
- }else{
-  DISCS.forEach((k,i)=>{
-   const b=source.get('d-'+i),x=34+i%2*580,y=16+Math.floor(i/2)*186;
-   box(x,y,552,160,25,i===discN?'#125953':'#1b3b5c','#497497',3);
-   portraitPart(b.x+50,b.y+16,144,144,x+10,y+8);
-   center(i===discN?'Durdur':DISCNAME[k],x+352,y+80,40,'#fff',760,365);
-   add(b.id,x,y,552,160,b.name)
-  });
-  portraitPart(70,685,160,160,44,760);
-  txt('YouTube  /  @kagittanekran',259,838,44,'#abdafa',760)
- }
- CLIPS.forEach((k,i)=>btn14('video'+i,CLIPNAME[k],34+580*(i%2),983+Math.floor(i/2)*181,552,152,filmBig&&clipTurn===i?'#116453':'#563886',43));
- const id=source.has('songs')?'songs':'sound';
- btn14(id,source.get(id).name,34,1534,1132,134,'#1c4766',46)
-}
-function drawPortrait(){
- const source=new Map(buttons.map(b=>[b.id,b]));
- buttons=[];
- box(0,-portraitOffset,portraitWidth,portraitHeight,0,vert(-160,1880,'#11365a','#08172d'));
- if(panel14==='lab')return portraitLab(source);
- if(panel14==='sounds15')return portraitSounds(source);
- if(panel14==='media')return portraitMedia(source);
- if(panel14==='restartRoom'||panel14==='reset'){
-  const erase=panel14==='reset';
-  portraitText(erase?'Albümü sıfırlamak istiyor musun?':'Odayı baştan oynamak ister misin?',400,60);
-  portraitText(erase?'Yıldızlar ve oda kaydı silinecek.':play===SAKLA?'Sakladıklarını yeniden yerleştireceksin.':'Buldukların yeniden saklanacak.',686,48,'#ffe08a');
-  btn14('back','Vazgeç',91,933,1018,161,'#126553',55);
-  btn14(erase?'erase':'restartRoom',erase?'Albümü sıfırla':'Baştan oyna',91,1170,1018,161,'#9d3846',55);
-  return
- }
- if(panel14==='album'||panel14==='teacher'){
-  const teacher=panel14==='teacher';
-  btn14('back','Geri',903,-134,261,122,'#244c71',45);
-  txt(teacher?'Öğretmen modu':master14()?'Kuvvet Ustası':'Aile albümü',40,-75,59,'#fff',780);
-  ODALAR.forEach((room,i)=>{
-   const x=34+i%2*580,y=22+Math.floor(i/2)*297;
-   box(x,y,552,273,25,'#173854',book14.rooms[i].won?'#64ebc6':'#406985',3);
-   center((i+1)+'. '+room[2],x+276,y+52,46,'#fff',770);
-   if(teacher){
-    center(topic14[i],x+276,y+112,38,'#a3ddff',700,504);
-    btn14('room'+i,'Oda',x+14,y+151,250,104,'#236298',40);
-    btn14('demo'+i,'Deney',x+285,y+151,250,104,'#146553',40)
-   }else{
-    albumAnimal(i,x+102,y+168);
-    center(names14[i]+' ailesi',x+362,y+133,38,'#fff',700,325);
-    stars14(x+362,y+210,32,i);
-    add('albumroom'+i,x,y,552,273,room[2])
-   }
-  });
-  if(teacher)btn14('reset','İlerlemeyi sıfırla',182,1533,836,136,'#753650',46);
-  else portraitText(wins14()+' aile kavuştu   •   '+total14()+' yıldız',1593,49,'#ffe08a');
-  return
- }
- if(intro)return portraitHome(source);
- portraitRoom(source)
-}
+function where(e){const r=canvas.getBoundingClientRect();return upright?[(e.clientY-r.top)*W/r.height,(r.right-e.clientX)*H/r.width]:[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
 function hit(x,y){let best=null,m=coarse?16:.5;for(let i=buttons.length-1;i>=0;i--){const b=buttons[i];if(b.keyOnly)continue;const d=Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.y-y,0,y-b.y-b.h));if(d<m){m=d;best=b;if(!d)break}}return best}
 const now=()=>performance.now()/1000;
 let pid=null;
@@ -10364,16 +10135,6 @@ function head14(title,sub){
  txt(title,212,66,49,'#fff',800,'left',1020);txt(sub,214,125,28,'#90d9ff',650,'left',1070);
  btn14('back','Geri',1344,44,184,87,'#244c71',34)
 }
-function albumAnimal(i,x,y){
- const won=book14.rooms[i].won,room=ODALAR[i][0];
- g.save();g.translate(x,y);
- el(0,3,65,60,won?'#daeef6':'#0e243b');
- if(won){
-  const scale=room.olc||(i===9?.352:i===2?.64:.78);
-  room.cizBul('d1',0,1,scale*1.48)
- }else center('?',0,3,64,'#6593b8',850);
- g.restore()
-}
 function overlay14(){if(panel14==="sounds15"){buttons=[];return panel15()}
  buttons=[];
  if(panel14==='lab')return drawLab14();
@@ -10398,7 +10159,7 @@ function overlay14(){if(panel14==="sounds15"){buttons=[];return panel15()}
  const teacher=panel14==='teacher',badge=master14();
  head14(teacher?'Öğretmen modu':badge?'Kuvvet Ustası':'Aile albümü',teacher?'Bir odayı açabilir veya doğrudan deneye geçebilirsin.':wins14()+' aile kavuştu   •   '+total14()+' yıldız   •   '+(badge?'Rozetini kazandın!':'Rozet için tüm aileleri bul ve deneyleri yap.'));
  for(let i=0;i<10;i++){
-  const x=63+(i%5)*298,y=181+Math.floor(i/5)*301,a=book14.rooms[i];
+  const x=63+(i%5)*298,y=181+Math.floor(i/5)*301,o=ODALAR[i][0],a=book14.rooms[i];
   box(x,y,278,278,24,vert(y,278,'#214c6d','#112d48'),a.won?'#61e8bf':'#386685',3);
   center((i+1)+'. '+ODA_ADI(i),x+139,y+38,30,'#fff',770,252);
   if(teacher){
@@ -10406,8 +10167,9 @@ function overlay14(){if(panel14==="sounds15"){buttons=[];return panel15()}
    btn14('room'+i,'Odayı aç',x+16,y+126,246,59,'#236298',27);
    btn14('demo'+i,'Deneyi aç',x+16,y+201,246,59,'#146553',27,'#77edd0')
   }else{
-   albumAnimal(i,x+139,y+119);
-   center(names14[i]+' ailesi',x+139,y+203,26,'#fff',700);stars14(x+139,y+245,21,i);add('albumroom'+i,x,y,278,278,ODA_ADI(i))
+   g.save();g.translate(x+139,y+119);el(0,3,65,60,a.won?'#daeef6':'#0e243b');
+   if(a.won){let k=o.olc||(i===9?.352:i===2?.64:.78);o.cizBul('d1',0,1,k*1.48)}else center('?',0,3,64,'#6593b8',850);
+   g.restore();center(names14[i]+' ailesi',x+139,y+203,26,'#fff',700);stars14(x+139,y+245,21,i);add('albumroom'+i,x,y,278,278,ODA_ADI(i))
   }
  }
  if(badge&&!teacher)medal14(1199,88);if(teacher){txt('Tab ile gezin, Enter ile seçin. Esc ile geri dönün.',70,829,29,'#a6d3ee',620);btn14('reset','İlerlemeyi sıfırla',1115,791,414,76,'#753650',29)}
