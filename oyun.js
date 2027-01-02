@@ -9972,8 +9972,11 @@ function portraitNav(source){
  }
 }
 function portraitHome(source){
- portraitPart(0,132,1380,256,0,-160,1200,223);
- add('baslik',60,-62,740,122,source.get('baslik').name);
+ const title=source.get('baslik');
+ const width=title.x+title.w+64,scale=890/width;
+ portraitPart(0,132,width,256,0,-portraitOffset,890,223);
+ box(820,-portraitOffset,70,223,0,horiz(820,70,'#11365a00','#11365a'));
+ add(title.id,title.x*scale,(title.y-132)*223/256-portraitOffset,title.w*scale,title.h*223/256,title.name);
  portraitNav(source);
  const start=source.get('go');
  btn14('go',start.name,34,104,704,154,'#087bcb',59,'#8ae7ff');
