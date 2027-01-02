@@ -9917,10 +9917,10 @@ function odaDugmeleri(T,harf){
 
 
 // Her ekranda aynı dosya: dik tutulan telefon ve tablette oyun kendisi yan döner.
-const coarse=navigator.maxTouchPoints>0||window.matchMedia?.('(pointer:coarse)').matches;
+const coarse=navigator.maxTouchPoints>0&&(!window.matchMedia||matchMedia('(pointer:coarse), (hover:none)').matches);
 const game=document.getElementById('oyun');let upright=false,limit=2,slow=0,timer=0;
 function fit(){
- const a=window.innerWidth,b=window.innerHeight;upright=b>a&&(coarse||a<700);const aw=upright?b:a,ah=upright?a:b,w=Math.min(aw,ah*16/9);
+ const a=window.innerWidth,b=window.innerHeight;upright=coarse&&b>a;const aw=upright?b:a,ah=upright?a:b,w=Math.min(aw,ah*16/9);
  game.style.width=w+'px';game.style.height=w*9/16+'px';game.style.transform='translate(-50%,-50%)'+(upright?' rotate(90deg)':'');
  const want=cap(w*(window.devicePixelRatio||1)/W,.8,limit);if(stage&&Math.abs(want-S)<.03)return;
  S=want;canvas.width=Math.round(W*S);canvas.height=Math.round(H*S);stage=part(W,H,()=>drawStage(),S)
