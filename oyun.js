@@ -6142,7 +6142,9 @@ function task(){
  if(tip)return [tip.str,tip.kind];
  if(liveOn&&saklaTur&&(t-liveAt)%12<6){const s=saklaSon();if(s)return [s,'ok']}
  if(liveOn)return [play.after(),'ok'];
- if(!level&&play===ODA1&&!play.n()&&play.first)return ['İT seçili. Sandığa dokun ya da onu sağa sürükle.'];
+ if(play===ODA1&&play.first)return [el2==='it'
+  ?'İT seçili. Sandığa dokun ya da sağa sürükle.'
+  :'ÇEK seçili. Sandığı itmek için İT kartını seç.'];
  return [play.task(),liveAt?'ok':undefined]
 
 
@@ -6223,7 +6225,11 @@ function activate(id){
  if(id==='ev'){panel14='';discStop();filmBig=false;bellekTemizle(-1);play=ODALAR[0][0];if(level){level=0;stage=part(W,H,()=>drawStage(),S)}restart();ambience(0,0);intro=true;introT=3;focusIndex=-1;sfx('mesh');return}
  if(id==='next'){sfx('mesh');discStop();return gecisBasla()}
  if(id==='atla'){sfx('mesh');return odaSec(sonraki())}
- if(id==='again'){sfx('mesh');restart();if(play===ODALAR[level][0])callHoca(level?'giris'+odaNo():'giris',5);return}
+ if(id==='again'&&!liveOn&&play!==GECIS&&play.n())return open14('restartRoom');
+ if(id==='again'||id==='restartRoom'){
+  if(panel14==='restartRoom')close14();
+  sfx('mesh');restart();if(play===ODALAR[level][0])callHoca(level?'giris'+odaNo():'giris',5);return
+ }
  if(id.slice(0,3)==='el-')return pickHand(id.slice(3))
 }
 
@@ -6283,7 +6289,8 @@ const ODA1={
   hocaAside();if(this.openAt||this.boost>0)return false;const k=this.hit(x,y);if(!k)return false;
   if(this.o[k]>=1){sfx('tick');return false}
   const b=this.block(k);if(b){this.shake=1;this.shk=k;sfx('knock');say(b,'tip',3.4);return false}
-  this.first=0;tip=null;this.act=k;this.fromCard=!!fromCard;this.fx=this.px=x;this.fy=this.py=y;this.moved=this.sum=this.slip=this.force=this.boost=0;
+  if(k!=='chest'||el2==='it')this.first=0;
+  tip=null;this.act=k;this.fromCard=!!fromCard;this.fx=this.px=x;this.fy=this.py=y;this.moved=this.sum=this.slip=this.force=this.boost=0;
   this.wrong=el2===ESYA[k].el?0:1;if(k==='chest')this.cdir=x<this.chest?1:-1;return true
  },
  move(x,y,dt){
@@ -6297,14 +6304,27 @@ const ODA1={
  },
  up(cancel){
   // Yalnız dokunan çocuk da bir şey olduğunu görsün.
-  if(this.act&&!cancel&&this.moved<14){if(this.wrong)this.fail();else{if(this.act==='chest')this.cdir=this.chest>=785?-1:1;this.boost=this.act==='chest'?Math.abs((this.chest>=785&&this.chest<=815?350:800)-this.chest)/1.1+.1:ESYA[this.act].n+2;this.force=.5}}
+  if(this.act&&!cancel){
+   if(this.wrong){if(!this.slip)this.fail()}
+   else if(this.act==='chest'){
+    // Kısa bir itiş de sandığı çekmecelerin önünden geçirsin.
+    const tap=this.moved<14;
+    const pushRight=this.px-this.fx>=14&&this.chest<760;
+    if(tap||pushRight){
+     const target=tap&&this.chest>=785&&this.chest<=815?CH0:800;
+     this.cdir=Math.sign(target-this.chest);
+     this.boost=Math.abs(target-this.chest)/1.1;
+     this.force=.5
+    }
+   }else if(this.moved<14){this.boost=ESYA[this.act].n+2;this.force=.5}
+  }
   if(!this.boost)this.end();idle=0
  },
  end(){
   const k=this.act;this.act='';this.fromCard=false;this.force=0;this.boost=0;
   if(k==='chest'&&!tip){if(Math.abs(this.chest-620)<140)say('Sandık şimdi çekmecelerin önünde durdu.','tip',3.4);else if(this.chest>850)say('Sandık şimdi kapının önünde durdu.','tip',3.4)}
  },
- fail(){const e=ESYA[this.act];this.slip=.01;this.glow=t;sfx(e.ses);if(this.act==='chest')this.tilt=1;else{this.shake=1;this.shk=this.act}joke(e.yanlis+' Öbür eli dene.')},
+ fail(){const e=ESYA[this.act];this.slip=.01;this.glow=t;sfx(e.ses);if(this.act==='chest')this.tilt=1;else{this.shake=1;this.shk=this.act}joke(e.yanlis+' '+SAKLA_EL[e.el][0]+' kartını seç.')},
  // Ne yaptığı hem üstte büyük yazıyla hem kartın altında görünür.
  yaz(k,son){const e=ESYA[k],L=this.log[e.el];if(!L.includes(e.ad)){L.push(e.ad);if(L.length===1)nameWait=e.el==='it'?'ad-itme':'ad-cekme'}this.note={s:(e.el==='it'?'İTTİN: ':'ÇEKTİN: ')+son,el:e.el,at:t}},
  push(d){
@@ -6417,9 +6437,9 @@ const ODA1={
   odaBeyond(ease(O.door),t);if(O.door<1){odaDoor(O.door,this.lock,dt2('door'));if(O.door<.05)camda(()=>odaShadow(t))}
   if(!open&&this.vak&&t>this.vak&&t<this.vak+1.3){g.save();g.globalAlpha=cap((this.vak+1.3-t)*3,0,1);box(1000,196,118,54,24,'#fffdf4','#3a2a1c',3);center('Vak!',1059,224,30,'#3a2a1c',800);g.restore()}
   g.save();g.translate(478,574);g.scale(1.75,1.75);drawPitir(open||BULS.some(k=>this.found[k]!==undefined&&t-this.found[k]<2.4)?1:0);g.restore();
-  if(!O.rope&&(this.chest>442||this.gor))this.ipCiz();
+  if(!open&&!O.rope&&(this.chest>442||this.gor))this.ipCiz();
   odaChest(this.chest+dt2('chest')*4,694,this.tilt?Math.sin(t*40)*this.tilt:0);
-  if(O.rope)this.ipCiz();
+  if(!open&&O.rope)this.ipCiz();
   if(open){const u=ease(this.mom);[0,1,2].forEach(i=>odaDuck(480+i*92,704-Math.abs(Math.sin(t*6+i))*3,cap(u*2-i*.3,.01,1),t,t+i,1));
    g.save();g.beginPath();g.rect(TUV.x,TUV.y,1120-TUV.x,TUV.h);g.clip();odaMother(mix(1230,868,u),mix(640,706,ease(cap(u*1.6,0,1))),-u*12,t,this.beak);g.restore()}
   this.hands()
@@ -6565,7 +6585,7 @@ const ODA2={
   if(this.hand==='it'&&k!=='cabinet'){
    this.fast[k]=2.3;this.logItem(k,'it');oyn2Peep();sfx('hik',.32);
    this.buyuk=this.note={s:'İTTİN: '+e.ad+' hızlandı.',el:'it',at:t};
-   joke('İttin, daha da hızlandı! Öbür eli dene.');return
+   joke('İttin, daha da hızlandı! DURDUR kartını seç.');return
   }
   if(k==='door'&&this.lock){
    this.wobble(k);sfx('knock');
@@ -9673,10 +9693,10 @@ function saklaTekrar(){
 // Buz pisti, Denizaltı, Yelkenli ve Sanat atölyesi kendi derdini kendi dosyasında taşır; burası 1-5 ve 10. odadır.
 let anneKay=null;
 const DERT={
- 1:{m:.42,yer:[790,560,330,150],adim:[{el:'cek',soyle:'Tekerleği eşiğe takıldı! İpini çek.',son:'ÇEKTİN: Anne ördek hareket etti.',yanlis:'İtince geri kaçtı! Öbür eli dene.'}]},
- 2:{m:.56,yer:[690,520,460,190],adim:[{el:'dur',soyle:'Anne penguen duramıyor! Onu durdur.',son:'DURDURDUN: Anne penguen durdu.',yanlis:'İttin, daha da hızlandı! Öbür eli dene.'}]},
- 3:{m:.66,yer:[590,170,300,470],adim:[{el:'asagi',soyle:'Balon anneyi uçuruyor! Balona aşağı vur.',son:'AŞAĞI VURDUN: Balonun yönü değişti.',yanlis:'Daha da yükseldi! Öbür eli dene.'}]},
- 4:{m:.3,yer:[790,560,330,150],adim:[{el:'bas',soyle:'Yün yumağı yolu kapattı! Üstüne bastır.',son:'BASTIRDIN: Yumağın şekli değişti.',yanlis:'Yumak gerilmedi, ipi elinde kaldı! Öbür eli dene.'}]},
+ 1:{m:.42,yer:[790,560,330,150],adim:[{el:'cek',soyle:'ÇEK kartını seç. Anne ördeğin ipine dokun.',son:'ÇEKTİN: Anne ördek hareket etti.',yanlis:'İtince geri kaçtı! ÇEK kartını seç.'}]},
+ 2:{m:.56,yer:[690,520,460,190],adim:[{el:'dur',soyle:'Anne penguen duramıyor! Onu durdur.',son:'DURDURDUN: Anne penguen durdu.',yanlis:'İttin, daha da hızlandı! DURDUR kartını seç.'}]},
+ 3:{m:.66,yer:[590,170,300,470],adim:[{el:'asagi',soyle:'Balon anneyi uçuruyor! Balona aşağı vur.',son:'AŞAĞI VURDUN: Balonun yönü değişti.',yanlis:'Daha da yükseldi! AŞAĞI VUR kartını seç.'}]},
+ 4:{m:.3,yer:[790,560,330,150],adim:[{el:'bas',soyle:'Yün yumağı yolu kapattı! Üstüne bastır.',son:'BASTIRDIN: Yumağın şekli değişti.',yanlis:'Yumak gerilmedi! BASTIR kartını seç.'}]},
  5:{m:.46,yer:[820,500,330,210],adim:[{el:'hizlan',soyle:'Salyangoz bile anneyi geçti! Hızlandır.',son:'HIZLANDIRDIN: Anne tavşan hızlandı.',yanlis:'Daha da yavaşladı, salyangoz el salladı!'}]},
  10:{m:.42,yer:[790,470,350,240],adim:[
   {el:'bas',soyle:'Anne can simidine sıkıştı! Simide bastır.',son:'BASTIRDIN: Simidin şekli değişti.',yanlis:'Simit hâlâ yusyuvarlak! Şeklini değiştir.'},
@@ -9897,7 +9917,7 @@ function odaDugmeleri(T,harf){
 
 
 // Her ekranda aynı dosya: dik tutulan telefon ve tablette oyun kendisi yan döner.
-const coarse=(navigator.maxTouchPoints||0)>0&&(!window.matchMedia||matchMedia('(pointer:coarse)').matches);
+const coarse=navigator.maxTouchPoints>0&&(!window.matchMedia||matchMedia('(pointer:coarse), (hover:none)').matches);
 const game=document.getElementById('oyun');let upright=false,limit=2,slow=0,timer=0;
 function fit(){
  const a=window.innerWidth,b=window.innerHeight;upright=coarse&&b>a;const aw=upright?b:a,ah=upright?a:b,w=Math.min(aw,ah*16/9);
@@ -9928,7 +9948,14 @@ function move(e){
 function up(e){
  if(e.type!=='pointercancel')initSound();
  if(!drag||e.pointerId!==pid)return;const d=drag,cancel=e.type==='pointercancel';pid=null;drag=null;
- if(d.kind==='play')return play.up(cancel);
+ if(d.kind==='play'){
+  // Hızlı dokunmalarda son konum ayrı bir pointermove ile gelmeyebilir.
+  if(!cancel&&play===ODA1&&play.act==='chest'){
+   const [x,y]=where(e);
+   if(x!==play.px||y!==play.py)play.move(x,y,Math.max(.004,now()-d.at))
+  }
+  return play.up(cancel)
+ }
  const [x,y]=where(e);if(d.el){if(!cancel&&x>=44&&x<=1168&&y>=138&&y<=712&&!liveAt&&!panel14&&play.down(x,y,false))play.up(false);return}
  const b=hit(x,y);if(!cancel&&b&&b.id===d.id)activate(d.id)
 }
@@ -9998,10 +10025,17 @@ function tick14(dt){
  if(panel14==='lab')return labTick14(dt);
  if(panel14||intro||!run14||play!==ODALAR[level][0]||run14.id!==level)return;
  const p=play,r=run14,n=p.n(),entry=book14.rooms[level];if(!tip&&idle>7&&!r.firstClue&&!saklaTur&&!liveAt&&!p.openAt&&!p.act&&!p.all()){r.firstClue=true;clue14()}
+ // Bitmiş bir odayı tekrar oynamak, başka bir odadaki aramayı silmesin.
+ const saved=book14.save;
+ const keepSearch=entry.won&&saved&&saved.id!==level&&!saved.won;
  if(liveOn&&!r.won){
-  r.won=true;entry.won=true;book14.last=level;book14.save={id:level,won:true,lab:r.lab};save14()
+  r.won=true;entry.won=true;
+  if(!keepSearch){book14.last=level;book14.save={id:level,won:true,lab:r.lab}}
+  save14()
  }else if(!r.won&&!saklaTur&&!liveAt&&!p.won&&n!==r.n){
-  r.n=n;book14.last=level;
+  r.n=n;
+  if(keepSearch||entry.won&&saved?.won&&!n)return;
+  book14.last=level;
   book14.save={id:level,yer:{...p.yer},found:Object.keys(p.found),log:JSON.parse(JSON.stringify(p.log)),chest:p.chest,lab:r.lab};save14()
  }
 }
@@ -10054,7 +10088,7 @@ function home14(T,harf){
 function controls14(){
  if(play===SAKLA||play===GECIS){btn14('again','Yeniden başla',1228,711,324,130,'#1c3d5b',32);return}
  btn14('lab','Deney',1228,702,143,71,'#126553',28,'#64ebc6');btn14('clue','İpucu',1383,702,169,71,'#285480',29,'#97dfff');
- btn14('again','Yenile',1228,791,143,65,'#193959',25);
+ btn14('again','Baştan',1228,791,143,65,'#193959',25);
  btn14('sakla','Sen sakla!',1383,791,169,65,'#5a2a86',25,'#f9d772');
 
 }
@@ -10108,6 +10142,16 @@ function overlay14(){if(panel14==="sounds15"){buttons=[];return panel15()}
   box(0,0,1600,900,0,'#0c2240');let im=odaResim[level]||odaKart(level,9999);if(im)g.drawImage(im,130,201,990,515);prize14();btn14('back','Geri',42,25,242,78,'#224f75');return
  }
  if(panel14==='media')return media14();
+ if(panel14==='restartRoom'){
+  box(0,0,W,H,0,vert(0,H,'#11365a','#08172d'));
+  center('Odayı baştan oynamak ister misin?',800,286,62,'#fff',780);
+  const warning=play===SAKLA?'Sakladıklarını yeniden yerleştireceksin.':'Buldukların yeniden saklanacak.';
+  center(warning,800,393,48,'#ffe08a',700);
+  announce14('Odayı baştan oynamak ister misin? '+warning);
+  btn14('back','Vazgeç',176,524,574,144,'#126553',48,'#64ebc6');
+  btn14('restartRoom','Baştan oyna',850,524,574,144,'#9d3846',48);
+  return
+ }
  if(panel14==='reset'){
   head14('Yeni başlangıç','Bu cihazda tutulan yıldızlar ve oda kaydı silinecek.');
   center('Albümü sıfırlamak istiyor musun?',800,372,56,'#fff',780);btn14('back','Vazgeç',338,520,440,120);btn14('erase','Albümü sıfırla',820,520,440,120,'#9d3846');return
@@ -10403,7 +10447,7 @@ voices14();window.speechSynthesis?.addEventListener?.('voiceschanged',voices14);
 
 
 const clues14=[
- {rope:'Sandığın arkasında ince, uzun bir şey var.',cek0:'Lambanın altındaki ilk çekmeceyi aç.',cek1:'Yere en yakın çekmeceyi aç.',per0:'Pencerenin solunu aydınlat.',per1:'Pencerenin sağını aydınlat.',pic:'Duvardaki resmi yana kaydır.'},
+ {rope:'Sandığın arkasındaki ipi sağa çek.',cek0:'Üst çekmeceyi kendine doğru çek.',cek1:'Alt çekmeceyi kendine doğru çek.',per0:'Sol perdeyi sola çek.',per1:'Sağ perdeyi sağa çek.',pic:'Duvardaki tabloyu sağa it.'},
  {fan:'Rüzgâr yapan oyuncağın dönüşünü durdur.',horse:'İleri geri sallanan atı bul.',round:'Atlar bir çember çiziyor. Onları durdur.',train:'Raylarda giden oyuncağı bul.',top:'Tek ucunun üstünde dönen oyuncağı bul.',cabinet:'Tekerlekli dolabı yerinden oynat.'},
  ['Topu ağacın kovuğuna gönder.','Topu kuş evine gönder.','Topu sepete ulaştır.','Topu saksıya gönder.','Topu kovaya gönder.','Topu çalıya gönder.'],
  {hamur:'Fırına girmeden önce hamuru yassılaştır.',sunger:'Bulaşık yıkarken kullanılan eşyayı bul.',kutu:'Kutuyu saran lastiği uzat.',balon:'İçi hava dolu oyuncağın şeklini değiştir.',torba:'Kâğıt torbayı buruştur.',corap:'Mutfağa karışan çorabı uzat.'},
@@ -10422,7 +10466,8 @@ function clue14(){
  const keys=choices.length?choices:spots;
  let key=keys[Math.floor(Math.random()*keys.length)];
  run14.lastHint=key;
- const s=level===0&&play.block(key)?'Önce sandığı çekmecelerin önünden kaydır.':clues14[level]?.[key];
+ let s=clues14[level]?.[key];
+ if(play===ODA1&&(play.block(key)||key==='rope'&&play.chest<600))s='Önce İT kartını seç ve sandığa dokun.';
  if(s){say(s,'tip',5.5);sfx('wonder');idle=0}
 }
 
